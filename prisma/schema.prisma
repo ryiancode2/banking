@@ -1,0 +1,313 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Seed configuration
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  client
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+enum AccountType {
+  checking
+  savings
+  money_market
+}
+
+enum TransactionType {
+  credit
+  debit
+  transfer
+  wire
+}
+
+enum TransactionStatus {
+  completed
+  pending
+  failed
+}
+
+enum CardStatus {
+  active
+  locked
+  expired
+}
+
+enum CardType {
+  visa
+  mastercard
+  amex
+  discover
+}
+
+enum CardRequestStatus {
+  pending
+  approved
+  declined
+}
+
+enum TransferVerificationMethod {
+  email
+  twoFactor
+}
+
+model User {
+  id                         String                     @id @default(cuid())
+  email                      String                     @unique
+  firstName                  String
+  lastName                   String
+  role                       UserRole                   @default(client)
+  status                     UserStatus                 @default(active)
+  password                   String // Hashed password
+  twoFactorEnabled           Boolean                    @default(false)
+  twoFactorSecret            String? // TOTP secret
+  require2FAForCardUnlock    Boolean                    @default(false)
+  transferVerificationMethod TransferVerificationMethod @default(email)
+  require2FAForCardRequest   Boolean                    @default(false)
+  createdAt                  DateTime                   @default(now())
+
+  accounts        Account[]
+  cards           DebitCard[]
+  transactions    Transaction[]
+  savedPayees     SavedPayee[]
+  notifications   Notification[]
+  cardRequests    CardRequest[]
+  transferOTPs    TransferOTP[]
+  supportMessages SupportMessage[]
+  supportReplies  SupportReply[]
+
+  @@map("users")
+}
+
+model Account {
+  id               String      @id @default(cuid())
+  accountNumber    String      @unique
+  type             AccountType
+  name             String
+  balance          Decimal     @default(0) @db.Decimal(15, 2)
+  availableBalance Decimal     @default(0) @db.Decimal(15, 2)
+  currency         String      @default("USD")
+  createdAt        DateTime    @default(now())
+  userId           String
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  cards        DebitCard[]
+  cardRequests CardRequest[]
+
+  @@map("accounts")
+}
+
+model DebitCard {
+  id              String     @id @default(cuid())
+  cardNumber      String     @unique
+  expiryDate      String
+  cardType        CardType
+  status          CardStatus @default(active)
+  linkedAccountId String
+  userId          String
+  createdAt       DateTime   @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+
+  @@map("debit_cards")
+}
+
+model CardTypeAvailability {
+  id             String   @id @default(cuid())
+  cardType       CardType @unique
+  available      Boolean  @default(true)
+  minimumBalance Decimal  @default(0) @db.Decimal(15, 2)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("card_type_availability")
+}
+
+model Transaction {
+  id              String            @id @default(cuid())
+  type            TransactionType
+  status          TransactionStatus @default(pending)
+  amount          Decimal           @db.Decimal(15, 2)
+  currency        String            @default("USD")
+  description     String
+  merchantName    String?
+  merchantAddress String?
+  recipientName   String?
+  recipientBank   String?
+  swiftCode       String?
+  iban            String?
+  referenceId     String            @unique
+  date            DateTime
+  createdAt       DateTime          @default(now())
+  userId          String
+  accountId       String
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([date])
+  @@map("transactions")
+}
+
+model SavedPayee {
+  id        String   @id @default(cuid())
+  name      String
+  bankName  String
+  iban      String
+  swiftCode String
+  country   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("saved_payees")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@map("notifications")
+}
+
+model UtilityPayee {
+  id            String   @id @default(cuid())
+  name          String
+  category      String // e.g., "streaming", "utilities", "shopping", "subscription"
+  country       String   @default("US")
+  accountNumber String // Account number format/pattern for this payee
+  description   String?
+  active        Boolean  @default(true)
+  icon          String? // Icon name or URL
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+  @@index([country])
+  @@index([active])
+  @@map("utility_payees")
+}
+
+model VerifiedBank {
+  id            String   @id @default(cuid())
+  bankName      String
+  bankCode      String   @unique // Routing number or sort code
+  country       String   @default("US")
+  accountNumber String // Account number to verify
+  accountName   String? // Account holder name
+  verified      Boolean  @default(false)
+  active        Boolean  @default(true)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([bankCode])
+  @@index([country])
+  @@index([active])
+  @@map("verified_banks")
+}
+
+model CardRequest {
+  id            String            @id @default(cuid())
+  userId        String
+  accountId     String
+  cardType      CardType
+  status        CardRequestStatus @default(pending)
+  requestReason String? // Reason for requesting (e.g., replacement card)
+  declineReason String? // Optional reason for decline
+  declinedBy    String? // Admin ID who declined
+  approvedBy    String? // Admin ID who approved
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("card_requests")
+}
+
+model TransferOTP {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+  @@map("transfer_otps")
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  subject   String
+  message   String
+  status    String   @default("open") // open, in_progress, resolved, closed
+  priority  String   @default("normal") // low, normal, high, urgent
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supportReplies SupportReply[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("support_messages")
+}
+
+model SupportReply {
+  id               String   @id @default(cuid())
+  supportMessageId String
+  userId           String // Can be client or admin
+  message          String
+  isAdmin          Boolean  @default(false) // true if admin reply, false if client reply
+  deletedByClient  Boolean  @default(false)
+  deletedByAdmin   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  supportMessage SupportMessage @relation(fields: [supportMessageId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([supportMessageId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("support_replies")
+}

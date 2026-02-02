@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Core Palette from Image (Crimson, Navy, Ocean, Seafoam) */
+    --color-white: 0 0% 100%;
+    --color-off-white: 0 0% 98%;
+    --color-crimson: 349 87% 40%;
+    --color-midnight-navy: 210 64% 12%;
+    --color-ocean-blue: 198 76% 22%;
+    --color-seafoam-teal: 180 46% 43%;
+
+    /* Bank of America Enterprise Design System - Updated Accents */
+    --boa-red: var(--color-crimson);
+    --boa-red-dark: 349 87% 30%;
+    --boa-blue: var(--color-midnight-navy);
+    --boa-blue-dark: 210 64% 8%;
+    --boa-blue-light: var(--color-seafoam-teal);
+
+    /* Semantic Colors - Soft Paper Dimmed Mode */
+    --background: 210 20% 95%;
+    --foreground: var(--color-midnight-navy);
+
+    --card: 0 0% 98%;
+    --card-foreground: var(--color-midnight-navy);
+
+    --popover: 0 0% 98%;
+    --popover-foreground: var(--color-midnight-navy);
+
+    --primary: var(--color-crimson);
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: var(--color-midnight-navy);
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: var(--color-off-white);
+    --muted-foreground: 210 40% 45%;
+
+    --accent: var(--color-seafoam-teal);
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 160 84% 35%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 210 20% 90%;
+    --input: 210 20% 90%;
+    --ring: var(--color-crimson);
+
+    --radius: 6px;
+
+    /* Card Gradient - Using Navy to Ocean transition */
+    --card-gradient-start: var(--color-midnight-navy);
+    --card-gradient-end: var(--color-ocean-blue);
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.05);
+    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 10px 10px -5px rgb(0 0 0 / 0.04);
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Dense table styling for banking data */
+  .banking-table {
+    @apply text-sm;
+  }
+
+  .banking-table th {
+    @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground bg-muted/50;
+  }
+
+  .banking-table td {
+    @apply px-3 py-2 border-t border-border;
+  }
+
+  /* Amount styling */
+  .amount-credit {
+    @apply text-[hsl(var(--success))] font-medium;
+  }
+
+  .amount-debit {
+    @apply text-foreground font-medium;
+  }
+
+  .amount-pending {
+    @apply text-muted-foreground font-medium;
+  }
+}
+
+@layer utilities {
+
+  /* Card gradient for debit card */
+  .card-gradient {
+    background: linear-gradient(135deg, hsl(var(--card-gradient-start)) 0%, hsl(var(--card-gradient-end)) 100%);
+  }
+
+  /* Corporate header gradient */
+  .header-gradient {
+    background: linear-gradient(180deg, hsl(var(--boa-blue)) 0%, hsl(var(--boa-blue-dark)) 100%);
+  }
+
+  /* Subtle section backgrounds */
+  .section-muted {
+    @apply bg-muted/30;
+  }
+
+  /* Hide scrollbar */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Infinite Marquee */
+  .animate-marquee {
+    animation: marquee 30s linear infinite;
+    display: flex;
+    width: max-content;
+  }
+
+  @keyframes marquee {
+    0% {
+      transform: translateX(0);
+    }
+
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+}
